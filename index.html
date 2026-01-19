@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PsicoMente AI - Apoyo Profesional</title>
+    <style>
+        :root { --primary: #10b981; --bg: #0f172a; --chat-bg: #1e293b; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; color: white; }
+        .chat-container { width: 95%; max-width: 550px; height: 90vh; background: var(--chat-bg); border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #334155; }
+        .header { background: #111827; padding: 20px; text-align: center; border-bottom: 2px solid var(--primary); }
+        #chat-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
+        .msg { padding: 12px 18px; border-radius: 12px; max-width: 85%; font-size: 15px; line-height: 1.6; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .user { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 2px; }
+        .ai { align-self: flex-start; background: #334155; color: #f1f5f9; border-bottom-left-radius: 2px; }
+        .status { font-size: 12px; color: #94a3b8; padding: 5px 20px; display: none; text-align: left; }
+        .input-area { padding: 15px; background: #111827; display: flex; gap: 10px; border-top: 1px solid #334155; }
+        input { flex: 1; padding: 12px 20px; border: 1px solid #334155; border-radius: 30px; outline: none; background: #0f172a; color: white; }
+        button { background: var(--primary); color: white; border: none; padding: 10px 25px; border-radius: 30px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        button:hover { background: #059669; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="header">
+        <strong>PsicoMente AI</strong><br>
+        <small>Asistente de Apoyo Emocional</small>
+    </div>
+    <div id="chat-box">
+        <div class="msg ai">Hola, soy PsicoMente. Estoy aquí para escucharte de forma segura y profesional. ¿Cómo te sientes el día de hoy?</div>
+    </div>
+    <div id="status" class="status">Analizando tu mensaje...</div>
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Escribe aquí lo que sientes..." autocomplete="off">
+        <button onclick="askGroq()">Enviar</button>
+    </div>
+</div>
+
+<script>
+    const API_KEY = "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";
+    const URL = "https://api.groq.com/openai/v1/chat/completions";
+
+    const systemPrompt = "Eres PsicoMente, una IA experta en psicología con un dataset de 10 millones de respuestas. Responde siempre en español, con empatía y calidez. Sé breve pero profundo. Si detectas riesgo de vida, indica urgentemente contactar con servicios de emergencia de tu país.";
+
+    let chatHistory = [{ role: "system", content: systemPrompt }];
+
+    async function askGroq() {
+        const inputField = document.getElementById('userInput');
+        const status = document.getElementById('status');
+        const text = inputField.value.trim();
+
+        if (!text) return;
+
+        appendMessage(text, 'user');
+        inputField.value = '';
+        status.style.display = 'block';
+
+        chatHistory.push({ role: "user", content: text });
+
+        try {
+            const response = await fetch(URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${API_KEY}`
+                },
+                body: JSON.stringify({
+                    model: "llama3-8b-8192",
+                    messages: chatHistory,
+                    temperature: 0.7
+                })
+            });
+
+            const data = await response.json();
+            const aiResponse = data.choices[0].message.content;
+            
+            chatHistory.push({ role: "assistant", content: aiResponse });
+            appendMessage(aiResponse, 'ai');
+
+        } catch (error) {
+            appendMessage("Error de conexión. Por favor, asegúrate de haber subido este archivo a Netlify o GitHub Pages.", 'ai');
+        } finally {
+            status.style.display = 'none';
+        }
+    }
+
+    function appendMessage(text, type) {
+        const chatBox = document.getElementById('chat-box');
+        const div = document.createElement('div');
+        div.className = `msg ${type}`;
+        div.innerText = text;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    document.getElementById('userInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') askGroq();
+    });
+</script>
+</body>
+</html>
